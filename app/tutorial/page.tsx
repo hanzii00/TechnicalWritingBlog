@@ -2,24 +2,29 @@
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 
-// Tutorial steps data
 const tutorialSteps = [
   {
+    step: 0,
+    title: 'Materials',
+    description: 'These are the materials you will need to build the starter base in Minecraft',
+    images: ['../images/materials.jpg']
+  },
+  {
     step: 1,
-    title: 'Gather Materials',
-    description: 'Collect wood, cobblestone, and torches. You\'ll need at least 64 blocks for your base.',
+    title: 'Frame Outline',
+    description: 'Build a 5×5 frame while skipping all the outer-edge blocks.',
     images: ['../images/step1.jpg']
   },
   {
     step: 2,
-    title: 'Find a Location',
-    description: 'Look for a flat area near trees and water. Make sure it\'s well-lit to prevent mob spawns.',
+    title: 'Build Upwards',
+    description: 'Start the build by forming the foundation: stack three oak blocks upward in a single column.',
     images: ['../images/step2.jpg']
   },
   {
     step: 3,
-    title: 'Create the 4x4 Frame',
-    description: 'Place blocks in a 4x4 square on the ground. This will be your base foundation.',
+    title: 'Build Up the Walls',
+    description: 'Raise each corner column by stacking three oak logs upward, then fill in the sides with oak planks to form a 3-block-high wall around the frame.',
     images: ['../images/step3.jpg']
   },
   {
@@ -65,25 +70,85 @@ const MinecraftTutorial: React.FC = () => {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [hoveredImageIndex, setHoveredImageIndex] = useState<number | null>(null);
+  const [bgMusic, setBgMusic] = React.useState<HTMLAudioElement | null>(null);
+  const [musicStarted, setMusicStarted] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [loadingProgress, setLoadingProgress] = React.useState(0);
+
+  React.useEffect(() => {
+    const existingMusic = (window as any).minecraftBgMusic;
+    
+    if (existingMusic) {
+      setBgMusic(existingMusic);
+      setMusicStarted(true);
+    } else {
+      const audio = new Audio('/sound/minecraft.mp3');
+      audio.loop = true;
+      audio.volume = 0;
+      audio.muted = true;
+      setBgMusic(audio);
+      (window as any).minecraftBgMusic = audio;
+      
+      audio.play().then(() => {
+        audio.muted = false;
+        audio.volume = 0.7;
+        setMusicStarted(true);
+      }).catch(err => {
+        console.log('Autoplay failed, will start on interaction:', err);
+      });
+    }
+    return () => {
+    };
+  }, []);
+
+  const startMusicOnInteraction = () => {
+    if (bgMusic && !musicStarted) {
+      bgMusic.muted = false;
+      bgMusic.volume = 0.7;
+      bgMusic.play().catch(err => console.log('Music play failed:', err));
+      setMusicStarted(true);
+    }
+  };
+
+  const playClickSound = () => {
+    startMusicOnInteraction();
+    try {
+      const audio = new Audio('/sound/click.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(err => console.log('Audio play failed:', err));
+    } catch (error) {
+      console.log('Audio creation failed:', error);
+    }
+  };
 
   const goToNextStep = () => {
+    playClickSound();
     if (currentStep < tutorialSteps.length - 1) {
       setCurrentStep(currentStep + 1);
     }
   };
+
   const goToPreviousStep = () => {
+    playClickSound();
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
     }
   };
 
   const openImageModal = (imageSrc: string, index: number) => {
+    playClickSound();
     setSelectedImage(imageSrc);
     setSelectedImageIndex(index);
   };
 
+  const closeImageModal = () => {
+    playClickSound();
+    setSelectedImage(null);
+  };
+
   const goToNextImage = (e: React.MouseEvent) => {
     e.stopPropagation();
+    playClickSound();
     const nextIndex = (selectedImageIndex + 1) % tutorialSteps[currentStep].images.length;
     setSelectedImageIndex(nextIndex);
     setSelectedImage(tutorialSteps[currentStep].images[nextIndex]);
@@ -91,49 +156,150 @@ const MinecraftTutorial: React.FC = () => {
 
   const goToPreviousImage = (e: React.MouseEvent) => {
     e.stopPropagation();
+    playClickSound();
     const prevIndex = selectedImageIndex === 0 ? tutorialSteps[currentStep].images.length - 1 : selectedImageIndex - 1;
     setSelectedImageIndex(prevIndex);
     setSelectedImage(tutorialSteps[currentStep].images[prevIndex]);
   };
 
+  const handleCloseTutorial = () => {
+    playClickSound();
+    setIsLoading(true);
+    setLoadingProgress(0);
+    
+    const interval = setInterval(() => {
+      setLoadingProgress(prev => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 300);
+          return 100;
+        }
+        return prev + 2;
+      });
+    }, 30);
+  };
+
+  const progressPercentage = ((currentStep + 1) / tutorialSteps.length) * 100;
+
+  const getStepNumber = () => {
+    if (currentStep === 0) return 'Materials';
+    return `Step ${currentStep}`;
+  };
+
+  const getTotalSteps = () => {
+    return tutorialSteps.length - 1;
+  };
+
   return (
-    <div className="h-screen overflow-hidden bg-gradient-to-b from-blue-400 via-green-400 to-green-600" style={{
-      backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 16px, rgba(0,0,0,.05) 16px, rgba(0,0,0,.05) 17px), repeating-linear-gradient(90deg, transparent, transparent 16px, rgba(0,0,0,.05) 16px, rgba(0,0,0,.05) 17px)'
-    }}>
+    <div
+      className="h-screen overflow-hidden"
+      style={{
+        backgroundImage: 'url(../images/background1.jpg)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+        backgroundAttachment: 'fixed',
+      }}
+    >
+      {/* Loading Screen */}
+      {isLoading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{
+          backgroundColor: 'rgba(0, 0, 0, 0.85)',
+          backdropFilter: 'blur(4px)'
+        }}>
+          <div className="text-center max-w-2xl w-full px-4">
+            <h1 className="text-4xl md:text-6xl font-bold text-white mb-8" style={{
+              fontFamily: 'monospace',
+              textShadow: '4px 4px 0 #3F3F3F'
+            }}>
+              Saving world
+            </h1>
+            
+            {/* Minecraft-style progress bar */}
+            <div className="max-w-md mx-auto mb-4">
+              <div className="h-8 relative" style={{
+                backgroundColor: '#222222',
+                border: '2px solid #555555'
+              }}>
+                <div
+                  className="absolute inset-y-0 left-0 transition-all duration-100"
+                  style={{
+                    width: `${loadingProgress}%`,
+                    background: 'repeating-linear-gradient(90deg, #00FF00 0px, #00FF00 4px, #00AA00 4px, #00AA00 8px)',
+                    boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.3), inset 0 -2px 0 rgba(0,0,0,0.3)'
+                  }}
+                ></div>
+              </div>
+              <p className="text-white mt-2 font-bold text-xl" style={{
+                fontFamily: 'monospace'
+              }}>
+                {Math.round(loadingProgress)}%
+              </p>
+            </div>
+
+            <p className="text-white text-lg" style={{
+              fontFamily: 'monospace',
+              color: '#AAAAAA'
+            }}>
+              Returning to main menu...
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Image Modal */}
       {selectedImage && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4"
-          onClick={() => setSelectedImage(null)}
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(0,0,0,0.95)' }}
+          onClick={closeImageModal}
         >
           <div className="relative max-w-full max-h-full">
             <button
-              onClick={() => setSelectedImage(null)}
-              className="absolute top-4 right-4 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2 text-lg z-10"
-              style={{ boxShadow: '2px 2px 0 rgba(0,0,0,0.5)', fontFamily: 'monospace' }}
+              onClick={closeImageModal}
+              className="absolute top-4 right-4 text-white font-bold px-6 py-3 text-lg z-10"
+              style={{
+                backgroundColor: '#8B8B8B',
+                border: '3px solid',
+                borderColor: '#373737 #FFFFFF #FFFFFF #373737',
+                fontFamily: 'monospace',
+                imageRendering: 'pixelated'
+              }}
             >
-              ✕ Close
+              X
             </button>
-            
+
             {tutorialSteps[currentStep].images.length > 1 && (
               <>
                 <button
                   onClick={goToPreviousImage}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-stone-700 hover:bg-stone-600 text-white font-bold px-4 py-2 text-lg z-10"
-                  style={{ boxShadow: '2px 2px 0 rgba(0,0,0,0.5)', fontFamily: 'monospace' }}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-white font-bold px-6 py-3 text-lg z-10"
+                  style={{
+                    backgroundColor: '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+                    fontFamily: 'monospace'
+                  }}
                 >
-                  ← Prev
+                  &lt;
                 </button>
                 <button
                   onClick={goToNextImage}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-stone-700 hover:bg-stone-600 text-white font-bold px-4 py-2 text-lg z-10"
-                  style={{ boxShadow: '2px 2px 0 rgba(0,0,0,0.5)', fontFamily: 'monospace' }}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-white font-bold px-6 py-3 text-lg z-10"
+                  style={{
+                    backgroundColor: '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+                    fontFamily: 'monospace'
+                  }}
                 >
-                  Next →
+                  &gt;
                 </button>
               </>
             )}
-            
+
             <img
               src={selectedImage}
               alt="Full view"
@@ -144,112 +310,206 @@ const MinecraftTutorial: React.FC = () => {
         </div>
       )}
 
-      {/* Navigation */}
-      <nav className="bg-stone-800" style={{ boxShadow: '0 4px 0 rgba(0,0,0,0.3)' }}>
-        <div className="max-w-6xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-green-600" style={{ boxShadow: '2px 2px 0 #2d5016' }}>
-                <div className="w-full h-full bg-green-700 flex items-center justify-center">
-                  <div className="w-6 h-6 bg-green-900"></div>
-                </div>
-              </div>
-              <h1 className="text-lg font-bold text-white" style={{ textShadow: '2px 2px 0 rgba(0,0,0,0.6)', fontFamily: 'monospace' }}>Minecraft Base Builder</h1>
-            </div>
-          </div>
-        </div>
-      </nav>
-
       {/* Main Content */}
-      <main className="h-[calc(100vh-64px)] overflow-hidden">
-        <div className="max-w-6xl mx-auto px-4 py-4 h-full flex flex-col">
-          <div className="bg-stone-800 p-4 flex-1 flex flex-col overflow-hidden" style={{ boxShadow: '0 4px 0 rgba(0,0,0,0.3)' }}>
-            <h1 className="text-2xl md:text-3xl font-bold text-white mb-4 text-center" style={{ textShadow: '3px 3px 0 rgba(0,0,0,0.6)', fontFamily: 'monospace' }}>
-              Step-by-Step Building Tutorial
-            </h1>
-
-            {/* Progress Bar */}
-            <div className="mb-4">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-gray-300 font-bold text-sm">Progress</span>
-                <span className="text-gray-300 font-bold text-sm">{currentStep + 1} / {tutorialSteps.length}</span>
-              </div>
-              <div className="w-full h-3 bg-stone-700" style={{ boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.3)' }}>
-                <div 
-                  className="h-full bg-green-600 transition-all duration-300"
-                  style={{ width: `${((currentStep + 1) / tutorialSteps.length) * 100}%`, boxShadow: '2px 0 0 #2d5016' }}
-                ></div>
-              </div>
-            </div>
-
-            {/* Current Step */}
-            <div className="bg-stone-700 p-4 mb-4 flex-1 flex flex-col overflow-hidden" style={{ boxShadow: '4px 4px 0 rgba(0,0,0,0.3)' }}>
-              <div className="flex items-center gap-3 mb-3">
-                <div className="bg-green-600 text-white font-bold px-3 py-1 text-lg" style={{ boxShadow: '2px 2px 0 #2d5016', fontFamily: 'monospace' }}>
-                  Step {tutorialSteps[currentStep].step}
-                </div>
-                <h2 className="text-xl md:text-2xl font-bold text-white">{tutorialSteps[currentStep].title}</h2>
-              </div>
-              
-              <div className={`bg-stone-900 p-3 mb-3 ${currentStep === 8 ? 'overflow-y-auto' : ''}`} style={{ boxShadow: '3px 3px 0 rgba(0,0,0,0.3)', maxHeight: '50vh' }}>
-                <div className={`grid gap-2 h-full ${
-                  tutorialSteps[currentStep].images.length === 1 ? 'grid-cols-1' :
-                  tutorialSteps[currentStep].images.length === 2 ? 'md:grid-cols-2 grid-cols-1' :
-                  tutorialSteps[currentStep].images.length === 3 ? 'md:grid-cols-3 grid-cols-1' :
-                  'md:grid-cols-2 grid-cols-1'
-                }`}>
-                  {tutorialSteps[currentStep].images.map((imageSrc, index) => (
-                    <div 
-                      key={index} 
-                      className="flex items-center justify-center bg-stone-800 p-2 cursor-pointer hover:bg-stone-700 transition relative"
-                      style={{ maxHeight: '45vh' }}
-                      onMouseEnter={() => setHoveredImageIndex(index)}
-                      onMouseLeave={() => setHoveredImageIndex(null)}
-                    >
-                      <img
-                        src={imageSrc}
-                        alt={`Step ${tutorialSteps[currentStep].step} - Image ${index + 1}`}
-                        className="w-full h-full object-contain"
-                        style={{ imageRendering: 'pixelated', maxHeight: '40vh' }}
-                        onClick={() => openImageModal(imageSrc, index)}
-                      />
-                    </div>
-                  ))}
-                </div>
+      <main className="h-full overflow-hidden flex items-center justify-center p-4">
+        <div className="w-full max-w-4xl" style={{ height: 'calc(100vh - 2rem)' }}>
+          {/* Minecraft-style window */}
+          <div className="h-full flex flex-col" style={{
+            backgroundColor: '#C6C6C6',
+            border: '4px solid',
+            borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+            boxShadow: '0 0 0 2px #000000'
+          }}>
+            {/* Title Bar */}
+            <div className="flex items-center justify-between px-3 py-2" style={{
+              background: 'linear-gradient(180deg, #5A5A5A 0%, #3C3C3C 100%)',
+              borderBottom: '2px solid #000000'
+            }}>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 bg-green-600" style={{
+                  border: '2px solid',
+                  borderColor: '#00AA00 #005500 #005500 #00AA00',
+                  imageRendering: 'pixelated'
+                }}></div>
+                <h1 className="text-white font-bold" style={{
+                  fontFamily: 'monospace',
+                  fontSize: '16px',
+                  textShadow: '2px 2px 0 #000000'
+                }}>
+                  Building Tutorial - {getStepNumber()}/{getTotalSteps()}
+                </h1>
               </div>
 
-              <p className="text-gray-200 text-base leading-relaxed">{tutorialSteps[currentStep].description}</p>
-            </div>
-
-            {/* Navigation Buttons */}
-            <div className="flex items-center justify-between">
+              {/* Close Button */}
               <button
-                onClick={goToPreviousStep}
-                disabled={currentStep === 0}
-                className={`px-5 py-2 font-bold transition text-sm ${
-                  currentStep === 0 
-                    ? 'bg-stone-600 text-gray-400 cursor-not-allowed' 
-                    : 'bg-stone-700 hover:bg-stone-600 text-white'
-                }`}
-                style={{ boxShadow: '2px 2px 0 rgba(0,0,0,0.3)', fontFamily: 'monospace' }}
+                onClick={handleCloseTutorial}
+                className="w-8 h-8 flex items-center justify-center font-bold text-white hover:bg-red-600 transition"
+                style={{
+                  backgroundColor: '#8B8B8B',
+                  border: '2px solid',
+                  borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+                  fontFamily: 'monospace',
+                  fontSize: '16px'
+                }}
+                title="Close Tutorial"
               >
-                ← Previous
+                ✕
               </button>
+            </div>
 
-              {currentStep < tutorialSteps.length - 1 ? (
-                <button
-                  onClick={goToNextStep}
-                  className="px-5 py-2 bg-green-600 hover:bg-green-500 text-white font-bold transition text-sm"
-                  style={{ boxShadow: '2px 2px 0 #2d5016', fontFamily: 'monospace' }}
-                >
-                  Next →
-                </button>
-              ) : (
-                <div className="px-5 py-2 bg-green-600 text-white font-bold text-sm inline-flex items-center gap-2"
-                  style={{ boxShadow: '2px 2px 0 #2d5016', fontFamily: 'monospace' }}>
-                  <span>Complete! 🎉</span>
+            {/* Content Area */}
+            <div className="flex-1 overflow-hidden p-4 flex flex-col" style={{ backgroundColor: '#C6C6C6', minHeight: 0 }}>
+              {/* Minecraft Loading Bar */}
+              <div className="mb-6" style={{ flexShrink: 0 }}>
+                <div className="text-center mb-3">
+                  <p className="font-bold text-lg" style={{
+                    fontFamily: 'monospace',
+                    color: '#FFFFFF',
+                    textShadow: '3px 3px 0 #3F3F3F'
+                  }}>
+                    {tutorialSteps[currentStep].title}
+                  </p>
                 </div>
-              )}
+
+                {/* Minecraft-style progress bar */}
+                <div className="mx-auto max-w-md">
+                  <div className="h-8 relative" style={{
+                    backgroundColor: '#000000',
+                    border: '2px solid #000000'
+                  }}>
+                    {/* Background (empty part) */}
+                    <div className="absolute inset-0" style={{
+                      background: 'repeating-linear-gradient(90deg, #222222 0px, #222222 4px, #1a1a1a 4px, #1a1a1a 8px)'
+                    }}></div>
+
+                    {/* Progress (filled part) */}
+                    <div
+                      className="absolute inset-y-0 left-0 transition-all duration-500"
+                      style={{
+                        width: `${progressPercentage}%`,
+                        background: 'repeating-linear-gradient(90deg, #00FF00 0px, #00FF00 4px, #00AA00 4px, #00AA00 8px)',
+                        boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.3), inset 0 -2px 0 rgba(0,0,0,0.3)'
+                      }}
+                    ></div>
+                  </div>
+                  <p className="text-center mt-2 font-bold" style={{
+                    fontFamily: 'monospace',
+                    color: '#3F3F3F',
+                    fontSize: '14px'
+                  }}>
+                    {Math.round(progressPercentage)}%
+                  </p>
+                </div>
+              </div>
+
+              {/* Step Content */}
+              <div className="p-4" style={{
+                backgroundColor: '#8B8B8B',
+                border: '3px solid',
+                borderColor: '#373737 #FFFFFF #FFFFFF #373737',
+                flex: '1',
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0
+              }}>
+                {/* Images */}
+                <div className="mb-4 p-2 overflow-y-auto" style={{
+                  backgroundColor: '#000000',
+                  flex: '1',
+                  minHeight: 0
+                }}>
+                  <div className={`grid gap-2 h-full ${
+                    tutorialSteps[currentStep].images.length === 1 ? 'grid-cols-1' :
+                    tutorialSteps[currentStep].images.length === 2 ? 'grid-cols-1 md:grid-cols-2' :
+                    tutorialSteps[currentStep].images.length === 3 ? 'grid-cols-1 md:grid-cols-3' :
+                    tutorialSteps[currentStep].images.length === 4 ? 'grid-cols-2' :
+                    'grid-cols-1 md:grid-cols-2'
+                  }`}>
+                    {tutorialSteps[currentStep].images.map((imageSrc, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-center cursor-pointer"
+                        style={{
+                          backgroundColor: '#3C3C3C',
+                          padding: '4px',
+                          border: hoveredImageIndex === index ? '2px solid #FFFFFF' : '2px solid #000000',
+                          minHeight: '150px'
+                        }}
+                        onMouseEnter={() => setHoveredImageIndex(index)}
+                        onMouseLeave={() => setHoveredImageIndex(null)}
+                        onClick={() => openImageModal(imageSrc, index)}
+                      >
+                        <img
+                          src={imageSrc}
+                          alt={`Step ${tutorialSteps[currentStep].step} - Image ${index + 1}`}
+                          className="w-full h-full object-contain"
+                          style={{ imageRendering: 'pixelated' }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Description */}
+                {tutorialSteps[currentStep].description && (
+                  <p className="text-white font-bold leading-relaxed" style={{
+                    fontFamily: 'monospace',
+                    textShadow: '2px 2px 0 #3F3F3F',
+                    fontSize: '14px'
+                  }}>
+                    {tutorialSteps[currentStep].description}
+                  </p>
+                )}
+              </div>
+
+              {/* Navigation Buttons */}
+              <div className="flex items-center justify-between gap-4">
+                <button
+                  onClick={goToPreviousStep}
+                  disabled={currentStep === 0}
+                  className="px-6 py-3 font-bold text-white flex-1"
+                  style={{
+                    backgroundColor: currentStep === 0 ? '#5A5A5A' : '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: currentStep === 0
+                      ? '#3C3C3C #8B8B8B #8B8B8B #3C3C3C'
+                      : '#FFFFFF #373737 #373737 #FFFFFF',
+                    fontFamily: 'monospace',
+                    textShadow: '2px 2px 0 #3F3F3F',
+                    cursor: currentStep === 0 ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  &lt; Previous
+                </button>
+                {currentStep < tutorialSteps.length - 1 ? (
+                  <button
+                    onClick={goToNextStep}
+                    className="px-6 py-3 font-bold text-white flex-1"
+                    style={{
+                      backgroundColor: '#8B8B8B',
+                      border: '3px solid',
+                      borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+                      fontFamily: 'monospace',
+                      textShadow: '2px 2px 0 #3F3F3F'
+                    }}
+                  >
+                    Next &gt;
+                  </button>
+                ) : (
+                  <div
+                    className="px-6 py-3 font-bold text-white flex-1 text-center"
+                    style={{
+                      backgroundColor: '#00AA00',
+                      border: '3px solid',
+                      borderColor: '#00FF00 #005500 #005500 #00FF00',
+                      fontFamily: 'monospace',
+                      textShadow: '2px 2px 0 #3F3F3F'
+                    }}
+                  >
+                    ✓ Complete!
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

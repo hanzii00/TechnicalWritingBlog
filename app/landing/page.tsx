@@ -23,331 +23,659 @@ interface BlogPost {
   };
 }
 
-// Sample blog post data
-const blogPosts: BlogPost[] = [
-  {
-    id: '1',
-    title: 'Ultimate Minecraft Starter Base Guide',
-    excerpt: 'Learn how to build the perfect starter base with all the essentials you need to survive and thrive in Minecraft.',
-    date: 'December 5, 2024',
-    featuredMedia: {
-      type: 'video',
-      src: '../videos/featured.mp4' // You can change this to your video path
-    },
-    content: {
-      materials: {
-        image: '../images/materials.jpg'
-      },
-      sections: [
-        {
-          title: 'Why You Need a Starter Base',
-          content: 'A good starter base is essential for your first few nights in Minecraft. It provides shelter from hostile mobs, a safe place to store your items, and a central location for crafting and smelting.'
-        },
-        {
-          title: 'Location, Location, Location',
-          content: 'Choose a flat area near essential resources like trees, water, and caves. Being close to a village is a huge bonus for trading and extra supplies.'
-        },
-        {
-          title: 'Building Your Base',
-          content: 'Start by making a 4x4 frame on the ground. This will be the foundation of your starter base. Place blocks in a square pattern, leaving the center empty. This compact size is perfect for beginners and uses minimal resources while still providing adequate shelter.'
-        }
-      ]
-    }
-  }
-];
+const blogPosts: BlogPost[] = [];
 
 const MinecraftBlog: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'landing' | 'home' | 'post'>('landing');
+  const [currentView, setCurrentView] = useState<'landing' | 'home' | 'post' | 'why' | 'submit'>('landing');
   const [selectedPost, setSelectedPost] = useState<BlogPost | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [hoveredButton, setHoveredButton] = useState<string | null>(null);
   const [hoveredPostId, setHoveredPostId] = useState<string | null>(null);
-  const [playingVideos, setPlayingVideos] = useState<{[key: string]: boolean}>({});
+  const [playingVideos, setPlayingVideos] = useState<{ [key: string]: boolean }>({});
+  const [submissionForm, setSubmissionForm] = useState({
+    teacherName: '',
+    email: '',
+    school: '',
+    message: ''
+  });
+  const [bgMusic, setBgMusic] = React.useState<HTMLAudioElement | null>(null);
+  const [musicStarted, setMusicStarted] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [loadingProgress, setLoadingProgress] = React.useState(0);
+
+  // Initialize background music
+  React.useEffect(() => {
+    const audio = new Audio('/sound/minecraft.mp3');
+    audio.loop = true;
+    audio.volume = 0;
+    audio.muted = true;
+    setBgMusic(audio);
+    
+    // Try to autoplay muted
+    audio.play().then(() => {
+      // Unmute after successful play
+      audio.muted = false;
+      audio.volume = 0.7;
+      setMusicStarted(true);
+    }).catch(err => {
+      console.log('Autoplay failed, will start on interaction:', err);
+    });
+    
+    // Store audio element globally so tutorial page can access it
+    (window as any).minecraftBgMusic = audio;
+    
+    // Cleanup only if navigating away completely
+    return () => {
+      // Don't stop music on unmount, let tutorial page handle it
+    };
+  }, []);
+
+  // Start music on first interaction
+  const startMusicOnInteraction = () => {
+    if (bgMusic && !musicStarted) {
+      bgMusic.muted = false;
+      bgMusic.volume = 0.7;
+      bgMusic.play().catch(err => console.log('Music play failed:', err));
+      setMusicStarted(true);
+    }
+  };
+
+  // Play click sound
+  const playClickSound = () => {
+    startMusicOnInteraction(); // Start background music on first click
+    try {
+      const audio = new Audio('/sound/click.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(err => console.log('Audio play failed:', err));
+    } catch (error) {
+      console.log('Audio creation failed:', error);
+    }
+  };
 
   const viewPost = (post: BlogPost) => {
+    playClickSound();
     setSelectedPost(post);
     setCurrentView('post');
-    setMenuOpen(false);
   };
 
   const goHome = () => {
+    playClickSound();
     setCurrentView('home');
     setSelectedPost(null);
-    setMenuOpen(false);
   };
 
   const goToLanding = () => {
+    playClickSound();
     setCurrentView('landing');
     setSelectedPost(null);
-    setMenuOpen(false);
+  };
+
+  const goToWhy = () => {
+    playClickSound();
+    setCurrentView('why');
+    setSelectedPost(null);
+  };
+
+  const goToTutorial = () => {
+    playClickSound();
+    setIsLoading(true);
+    setLoadingProgress(0);
+    
+    // Simulate loading progress
+    const interval = setInterval(() => {
+      setLoadingProgress(prev => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            window.location.href = '/tutorial';
+          }, 300);
+          return 100;
+        }
+        return prev + 2;
+      });
+    }, 30);
+  };
+
+  const goToSubmit = () => {
+    playClickSound();
+    setCurrentView('submit');
   };
 
   const enterSite = () => {
+    playClickSound();
     setCurrentView('home');
   };
 
-  const toggleVideoPlay = (postId: string, videoElement: HTMLVideoElement) => {
-    if (playingVideos[postId]) {
-      videoElement.pause();
-      setPlayingVideos({...playingVideos, [postId]: false});
-    } else {
-      videoElement.play();
-      setPlayingVideos({...playingVideos, [postId]: true});
+  const quitGame = () => {
+    playClickSound();
+    if (confirm('Are you sure you want to quit?')) {
+      window.close();
+      setTimeout(() => {
+        window.location.href = 'about:blank';
+      }, 100);
     }
   };
 
+  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setSubmissionForm({
+      ...submissionForm,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    playClickSound();
+    alert('Thank you for your submission! We will review it soon.');
+    setSubmissionForm({ teacherName: '', email: '', school: '', message: '' });
+    goToLanding();
+  };
+
+  const toggleVideoPlay = (postId: string, videoElement: HTMLVideoElement) => {
+    playClickSound();
+    if (playingVideos[postId]) {
+      videoElement.pause();
+      setPlayingVideos({ ...playingVideos, [postId]: false });
+    } else {
+      videoElement.play();
+      setPlayingVideos({ ...playingVideos, [postId]: true });
+    }
+  };
+
+  const minecraftButtonStyle = (isHovered: boolean, isDisabled?: boolean) => ({
+    backgroundColor: isDisabled ? '#5A5A5A' : '#8B8B8B',
+    border: '3px solid',
+    borderColor: isDisabled
+      ? '#3C3C3C #8B8B8B #8B8B8B #3C3C3C'
+      : isHovered
+        ? '#C6C6C6 #555555 #555555 #C6C6C6'
+        : '#FFFFFF #373737 #373737 #FFFFFF',
+    fontFamily: '"VT323", monospace',
+    fontSize: '20px',
+    textShadow: '2px 2px 0 #3F3F3F',
+    cursor: isDisabled ? 'not-allowed' : 'pointer',
+    transition: 'all 0.1s'
+  });
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-400 via-green-400 to-green-600" style={{
-      backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 16px, rgba(0,0,0,.05) 16px, rgba(0,0,0,.05) 17px), repeating-linear-gradient(90deg, transparent, transparent 16px, rgba(0,0,0,.05) 16px, rgba(0,0,0,.05) 17px)'
-    }}>
-      {/* Navigation - Only show if not on landing page */}
-      {currentView !== 'landing' && (
-        <nav className="bg-stone-800" style={{ boxShadow: '0 4px 0 rgba(0,0,0,0.3)' }}>
-          <div className="max-w-6xl mx-auto px-4 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3 cursor-pointer" onClick={goToLanding}>
-                <div className="w-12 h-12 bg-green-600" style={{ boxShadow: '2px 2px 0 #2d5016' }}>
-                  <div className="w-full h-full bg-green-700 flex items-center justify-center">
-                    <div className="w-8 h-8 bg-green-900"></div>
-                  </div>
-                </div>
-                <h1 className="text-xl font-bold text-white" style={{ textShadow: '2px 2px 0 rgba(0,0,0,0.6)', fontFamily: 'monospace' }}>Minecraft Base Builder</h1>
-              </div>
+    <div
+      className="min-h-screen"
+      style={{
+        backgroundColor: '#2b2b2b',
+        backgroundImage: 'url(../images/background1.jpg)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+      }}
+    >
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+      `}</style>
 
-              {/* Mobile menu button */}
-              <button onClick={() => setMenuOpen(!menuOpen)} className="md:hidden text-white bg-stone-700 p-2 hover:bg-stone-600 transition">
-                {menuOpen ? <X size={20} /> : <Menu size={20} />}
-              </button>
-
-              {/* Desktop navigation */}
-              <div className="hidden md:flex space-x-3">
-                <button
-                  onClick={goHome}
-                  className="flex items-center space-x-2 px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-bold transition text-sm"
-                  style={{ boxShadow: '2px 2px 0 #2d5016', fontFamily: 'monospace' }}
-                >
-                  <Home size={16} />
-                  <span>Home</span>
-                </button>
+      {/* Loading Screen */}
+      {isLoading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{
+          backgroundColor: 'rgba(0, 0, 0, 0.85)',
+          backdropFilter: 'blur(4px)'
+        }}>
+          <div className="text-center max-w-2xl w-full px-4">
+            <h1 className="text-4xl md:text-6xl font-bold text-white mb-8" style={{
+              fontFamily: '"VT323", monospace',
+              textShadow: '4px 4px 0 #3F3F3F'
+            }}>
+              Loading world
+            </h1>
+            
+            {/* Minecraft-style progress bar */}
+            <div className="max-w-md mx-auto mb-4">
+              <div className="h-8 relative" style={{
+                backgroundColor: '#222222',
+                border: '2px solid #555555'
+              }}>
+                <div
+                  className="absolute inset-y-0 left-0 transition-all duration-100"
+                  style={{
+                    width: `${loadingProgress}%`,
+                    background: 'repeating-linear-gradient(90deg, #00FF00 0px, #00FF00 4px, #00AA00 4px, #00AA00 8px)',
+                    boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.3), inset 0 -2px 0 rgba(0,0,0,0.3)'
+                  }}
+                ></div>
               </div>
+              <p className="text-white mt-2 font-bold text-xl" style={{
+                fontFamily: '"VT323", monospace'
+              }}>
+                {Math.round(loadingProgress)}%
+              </p>
             </div>
 
-            {/* Mobile menu */}
-            {menuOpen && (
-              <div className="md:hidden mt-4 pb-2">
-                <button
-                  onClick={goHome}
-                  className="flex items-center space-x-2 px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-bold transition w-full text-sm"
-                  style={{ boxShadow: '2px 2px 0 #2d5016', fontFamily: 'monospace' }}
-                >
-                  <Home size={16} />
-                  <span>Home</span>
-                </button>
-              </div>
-            )}
+            <p className="text-white text-lg" style={{
+              fontFamily: '"VT323", monospace',
+              color: '#AAAAAA'
+            }}>
+              Building terrain...
+            </p>
           </div>
-        </nav>
+        </div>
       )}
 
-      {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        {/* Landing Page */}
-        {currentView === 'landing' && (
-          <div className="min-h-screen flex items-center justify-center -mt-8">
-            <div className="text-center max-w-5xl">
-              {/* Logo/Icon */}
-              <div className="flex justify-center mb-12">
-                <div className="w-20 h-20 bg-green-700" style={{ boxShadow: '4px 4px 0 #2d5016', imageRendering: 'pixelated' }}>
-                  <div className="w-full h-full bg-green-600 flex items-center justify-center">
-                    <div className="w-12 h-12 bg-green-800"></div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Title */}
-              <h1 className="text-5xl md:text-7xl font-bold text-white mb-4" style={{ textShadow: '4px 4px 0 rgba(0,0,0,0.8)', fontFamily: 'monospace' }}>
-                Minecraft Base Builder
+      {/* Landing Page - Minecraft Start Screen Style */}
+      {currentView === 'landing' && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="text-center max-w-2xl w-full">
+            {/* Minecraft Logo Style */}
+            <div className="mb-12">
+              <h1 className="text-6xl md:text-8xl font-bold text-white mb-2" style={{
+                fontFamily: '"VT323", monospace',
+                textShadow: '6px 6px 0 #3F3F3F',
+                letterSpacing: '4px'
+              }}>
+                MINECRAFT
               </h1>
-
-              {/* Subtitle */}
-              <p className="text-xl md:text-2xl text-gray-200 mb-10">
-                Learn to build amazing starter bases
+              <p className="text-2xl md:text-3xl text-white" style={{
+                fontFamily: '"VT323", monospace',
+                textShadow: '3px 3px 0 #3F3F3F'
+              }}>
+                Base Builder
               </p>
-
-              {/* Enter Button */}
+            </div>
+            {/* Menu Buttons - Minecraft Style */}
+            <div className="space-y-3 max-w-md mx-auto">
               <button
-                onClick={enterSite}
-                className="group px-10 py-4 bg-green-600 hover:bg-green-500 text-white font-bold text-xl transition inline-flex items-center space-x-3"
-                style={{ boxShadow: '4px 4px 0 #2d5016', fontFamily: 'monospace' }}
-              >
-                <span>Enter Site</span>
-                <ArrowRight size={24} className="group-hover:translate-x-1 transition-transform" />
+                onClick={goToTutorial}
+                onMouseEnter={() => setHoveredButton('enter')}
+                onMouseLeave={() => setHoveredButton(null)}
+                className="w-full px-8 py-4 font-bold text-white text-xl"
+                style={minecraftButtonStyle(hoveredButton === 'enter')}
+              > Starter Base Tutorial
               </button>
-
-              {/* Features */}
-              <div className="mt-20 grid md:grid-cols-3 gap-8">
-                <div className="bg-stone-700 p-6" style={{ boxShadow: '4px 4px 0 rgba(0,0,0,0.4)' }}>
-                  <div className="text-4xl mb-4">📦</div>
-                  <h3 className="text-lg font-bold text-white mb-2">Materials</h3>
-                  <p className="text-gray-300 text-sm">Complete resource lists</p>
-                </div>
-                <div className="bg-stone-700 p-6" style={{ boxShadow: '4px 4px 0 rgba(0,0,0,0.4)' }}>
-                  <div className="text-4xl mb-4">🏠</div>
-                  <h3 className="text-lg font-bold text-white mb-2">Tutorials</h3>
-                  <p className="text-gray-300 text-sm">Step-by-step guides</p>
-                </div>
-                <div className="bg-stone-700 p-6" style={{ boxShadow: '4px 4px 0 rgba(0,0,0,0.4)' }}>
-                  <div className="text-4xl mb-4">⛏️</div>
-                  <h3 className="text-lg font-bold text-white mb-2">Tips</h3>
-                  <p className="text-gray-300 text-sm">Expert advice</p>
-                </div>
-              </div>
+              <button
+                onClick={goToWhy}
+                onMouseEnter={() => setHoveredButton('multiplayer')}
+                onMouseLeave={() => setHoveredButton(null)}
+                className="w-full px-8 py-4 font-bold text-white text-xl"
+                style={minecraftButtonStyle(hoveredButton === 'multiplayer')}
+              >
+                Why Build Starter Bases
+              </button>
+              <button
+                onClick={goToSubmit}
+                onMouseEnter={() => setHoveredButton('realms')}
+                onMouseLeave={() => setHoveredButton(null)}
+                className="w-full px-8 py-4 font-bold text-white text-xl"
+                style={minecraftButtonStyle(hoveredButton === 'realms')}
+              >
+                Credits
+              </button>
+            </div>
+            {/* Bottom Buttons Row */}
+            <div className="grid grid-cols-2 gap-3 max-w-md mx-auto mt-8">
+              <button
+                onClick={playClickSound}
+                onMouseEnter={() => setHoveredButton('options')}
+                onMouseLeave={() => setHoveredButton(null)}
+                className="px-6 py-3 font-bold text-white"
+                style={minecraftButtonStyle(hoveredButton === 'options', true)}
+              >
+                Options...
+              </button>
+              <button
+                onClick={quitGame}
+                onMouseEnter={() => setHoveredButton('quit')}
+                onMouseLeave={() => setHoveredButton(null)}
+                className="px-6 py-3 font-bold text-white"
+                style={minecraftButtonStyle(hoveredButton === 'quit')}
+              >
+                Quit Game
+              </button>
+            </div>
+            {/* Bottom Text */}
+            <div className="mt-16">
+              <p className="text-white text-xl" style={{
+                fontFamily: '"VT323", monospace',
+                textShadow: '2px 2px 0 #3F3F3F'
+              }}>
+                Copyright Mojang AB. Do not distribute!
+              </p>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Blog List Page */}
-        {currentView === 'home' && (
-          <div>
-            <div className="text-center mb-12 bg-stone-800 p-8" style={{ boxShadow: '0 4px 0 rgba(0,0,0,0.3)' }}>
-              <h2 className="text-3xl md:text-4xl font-bold text-white mb-3" style={{ textShadow: '3px 3px 0 rgba(0,0,0,0.6)', fontFamily: 'monospace' }}>Starter Base Guides</h2>
-              <p className="text-lg text-gray-300">Tips and tutorials for Minecraft builders</p>
+      {/* Blog List Page */}
+      {currentView === 'home' && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="w-full max-w-4xl">
+            {/* Title */}
+            <div className="text-center mb-8">
+              <h2 className="text-4xl md:text-5xl font-bold text-white mb-4" style={{
+                fontFamily: '"VT323", monospace',
+                textShadow: '4px 4px 0 #3F3F3F'
+              }}>
+                Select Tutorial
+              </h2>
             </div>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Blog Posts as Menu Items */}
+            <div className="space-y-4 max-w-2xl mx-auto mb-8">
               {blogPosts.map((post) => (
-                <div
+                <button
                   key={post.id}
-                  className="bg-stone-700 overflow-hidden hover:bg-stone-600 cursor-pointer transition-all duration-300 ease-in-out"
                   onClick={() => viewPost(post)}
                   onMouseEnter={() => setHoveredPostId(post.id)}
                   onMouseLeave={() => setHoveredPostId(null)}
-                  style={{ 
-                    boxShadow: '4px 4px 0 rgba(0,0,0,0.3)',
-                    transform: hoveredPostId === post.id ? 'scale(1.05)' : 'scale(1)'
-                  }}
+                  className="w-full px-8 py-4 font-bold text-white text-left"
+                  style={minecraftButtonStyle(hoveredPostId === post.id)}
                 >
-                  <div className="h-32 bg-green-600 flex items-center justify-center overflow-hidden relative">
-                    {post.featuredMedia ? (
-                      post.featuredMedia.type === 'video' ? (
-                        <>
-                          <video
-                            id={`video-${post.id}`}
-                            src={post.featuredMedia.src}
-                            className="w-full h-full object-cover"
-                            loop
-                            muted
-                            playsInline
-                            preload="metadata"
-                            style={{ imageRendering: 'pixelated' }}
-                          />
-                          {hoveredPostId === post.id && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const video = document.getElementById(`video-${post.id}`) as HTMLVideoElement;
-                                if (video) toggleVideoPlay(post.id, video);
-                              }}
-                              className="absolute inset-0 flex items-center justify-center transition-all"
-                            >
-                              <div className="bg-green-600 hover:bg-green-500 rounded-full p-3 transition-all" style={{ boxShadow: '0 4px 8px rgba(0,0,0,0.4)' }}>
-                                {playingVideos[post.id] ? (
-                                  <Pause size={24} className="text-white" fill="white" />
-                                ) : (
-                                  <Play size={24} className="text-white" fill="white" />
-                                )}
-                              </div>
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <img
-                          src={post.featuredMedia.src}
-                          alt="Article preview"
-                          className="w-full h-full object-cover"
-                          style={{ imageRendering: 'pixelated' }}
-                        />
-                      )
-                    ) : (
-                      <div className="w-12 h-12 bg-green-800"></div>
-                    )}
-                  </div>
-                  <div className="p-6">
-                    <h3 className="text-xl font-bold text-white mb-3">{post.title}</h3>
-                    <p className="text-gray-300 mb-4 text-sm leading-relaxed">{post.excerpt}</p>
-                    <div className="flex items-center justify-between">
-                      <span className="text-gray-400 text-sm">{post.date}</span>
-                      <button className="px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-bold text-sm transition" style={{ boxShadow: '2px 2px 0 rgba(0,0,0,0.3)', fontFamily: 'monospace' }}>
-                        Read
-                      </button>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-2xl mb-1" style={{ fontFamily: '"VT323", monospace' }}>{post.title}</div>
+                      <div className="text-lg opacity-80" style={{ fontFamily: '"VT323", monospace' }}>{post.date}</div>
                     </div>
+                    <ArrowRight size={24} />
                   </div>
-                </div>
+                </button>
               ))}
             </div>
+            {/* Back Button */}
+            <div className="max-w-2xl mx-auto">
+              <button
+                onClick={goToLanding}
+                onMouseEnter={() => setHoveredButton('back')}
+                onMouseLeave={() => setHoveredButton(null)}
+                className="w-full px-8 py-4 font-bold text-white text-xl"
+                style={minecraftButtonStyle(hoveredButton === 'back')}
+              >
+                Back to Main Menu
+              </button>
+            </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Blog Post Page */}
-        {currentView === 'post' && selectedPost && (
-          <article className="bg-stone-800 p-6 md:p-8" style={{ boxShadow: '0 4px 0 rgba(0,0,0,0.3)' }}>
+      {/* Blog Post Page - Minecraft Menu Style */}
+      {currentView === 'post' && selectedPost && (
+        <div className="min-h-screen p-4 py-12">
+          <div className="max-w-4xl mx-auto">
+            {/* Back Button */}
             <button
               onClick={goHome}
-              className="mb-6 px-5 py-2 bg-stone-700 hover:bg-stone-600 text-white font-bold transition text-sm"
-              style={{ boxShadow: '2px 2px 0 rgba(0,0,0,0.3)', fontFamily: 'monospace' }}
+              onMouseEnter={() => setHoveredButton('backPost')}
+              onMouseLeave={() => setHoveredButton(null)}
+              className="mb-8 px-6 py-3 font-bold text-white"
+              style={minecraftButtonStyle(hoveredButton === 'backPost')}
             >
               ← Back
             </button>
-            <h1 className="text-3xl md:text-4xl font-bold text-white mb-3" style={{ textShadow: '3px 3px 0 rgba(0,0,0,0.6)' }}>{selectedPost.title}</h1>
-            <p className="text-gray-400 mb-8">{selectedPost.date}</p>
-
-            {/* Materials Section */}
-            {selectedPost.content.materials && (
-              <div className="mb-8 bg-amber-900 p-6" style={{ boxShadow: '4px 4px 0 rgba(0,0,0,0.4)' }}>
-                <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2" style={{ fontFamily: 'monospace' }}>
-                  <span>📦</span>
-                  <span>Materials Needed</span>
-                </h2>
-                <div className="bg-stone-800 p-8 flex items-center justify-center" style={{ boxShadow: '3px 3px 0 rgba(0,0,0,0.3)' }}>
-                  <img
-                    src={selectedPost.content.materials.image}
-                    alt="Materials needed for starter base"
-                    className="w-auto h-auto max-w-full"
-                    style={{ imageRendering: 'pixelated', maxHeight: '70vh' }}
-                  />
+            {/* Content Window */}
+            <div style={{
+              backgroundColor: '#C6C6C6',
+              border: '4px solid',
+              borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+              boxShadow: '0 0 0 2px #000000'
+            }}>
+              {/* Title Bar */}
+              <div className="px-4 py-3" style={{
+                background: 'linear-gradient(180deg, #5A5A5A 0%, #3C3C3C 100%)',
+                borderBottom: '2px solid #000000'
+              }}>
+                <h1 className="text-white font-bold text-2xl" style={{
+                  fontFamily: '"VT323", monospace',
+                  textShadow: '2px 2px 0 #000000'
+                }}>
+                  {selectedPost.title}
+                </h1>
+              </div>
+              {/* Content Area */}
+              <div className="p-6 max-h-[70vh] overflow-y-auto" style={{ backgroundColor: '#C6C6C6' }}>
+                <p className="text-lg mb-6 font-bold" style={{
+                  fontFamily: '"VT323", monospace',
+                  color: '#3F3F3F'
+                }}>
+                  {selectedPost.date}
+                </p>
+                {/* Materials Section */}
+                {selectedPost.content.materials && (
+                  <div className="mb-6 p-4" style={{
+                    backgroundColor: '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: '#373737 #FFFFFF #FFFFFF #373737'
+                  }}>
+                    <h2 className="text-2xl font-bold text-white mb-4" style={{
+                      fontFamily: '"VT323", monospace',
+                      textShadow: '2px 2px 0 #3F3F3F'
+                    }}>
+                      📦 Materials Needed
+                    </h2>
+                    <div className="p-2" style={{
+                      backgroundColor: '#000000',
+                      border: '2px solid #000000'
+                    }}>
+                      <img
+                        src={selectedPost.content.materials.image}
+                        alt="Materials needed"
+                        className="w-full h-auto"
+                        style={{ imageRendering: 'pixelated' }}
+                      />
+                    </div>
+                  </div>
+                )}
+                {/* Content Sections */}
+                {selectedPost.content.sections.map((section, index) => (
+                  <div key={index} className="mb-4 p-4" style={{
+                    backgroundColor: '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: '#373737 #FFFFFF #FFFFFF #373737'
+                  }}>
+                    <h2 className="text-2xl font-bold text-white mb-3" style={{
+                      fontFamily: '"VT323", monospace',
+                      textShadow: '2px 2px 0 #3F3F3F'
+                    }}>
+                      {section.title}
+                    </h2>
+                    <p className="text-white leading-relaxed text-xl" style={{
+                      fontFamily: '"VT323", monospace',
+                    }}>
+                      {section.content}
+                    </p>
+                  </div>
+                ))}
+                {/* Start Tutorial Button */}
+                <div className="mt-8 text-center">
+                  <a
+                    href="/tutorial"
+                    onClick={playClickSound}
+                    onMouseEnter={() => setHoveredButton('tutorial')}
+                    onMouseLeave={() => setHoveredButton(null)}
+                    className="inline-block px-8 py-4 font-bold text-white text-xl"
+                    style={minecraftButtonStyle(hoveredButton === 'tutorial')}
+                  >
+                    Start Building Tutorial →
+                  </a>
                 </div>
               </div>
-            )}
-
-            {/* Content Sections */}
-            {selectedPost.content.sections.map((section, index) => (
-              <div key={index} className="mb-6 bg-stone-700 p-6" style={{ boxShadow: '3px 3px 0 rgba(0,0,0,0.3)' }}>
-                <h2 className="text-2xl font-bold text-white mb-3">{section.title}</h2>
-                <p className="text-gray-200 leading-relaxed">{section.content}</p>
-              </div>
-            ))}
-
-            {/* Start Tutorial Button */}
-            <div className="mt-8 text-center">
-              <a 
-                href="/tutorial"
-                className="inline-flex items-center space-x-2 px-8 py-4 bg-green-600 hover:bg-green-500 text-white font-bold text-lg transition"
-                style={{ boxShadow: '4px 4px 0 #2d5016', fontFamily: 'monospace' }}
-              >
-                <span>Start Building Tutorial</span>
-                <ArrowRight size={20} />
-              </a>
             </div>
-          </article>
-        )}
-      </main>
-
-      {/* Footer - Only show if not on landing page */}
-      {currentView !== 'landing' && (
-        <footer className="bg-stone-900 mt-16" style={{ boxShadow: '0 -4px 0 rgba(0,0,0,0.3)' }}>
-          <div className="max-w-6xl mx-auto px-4 py-6 text-center">
-            <p className="text-gray-400 text-sm">© 2024 Minecraft Base Builder • Happy Building! ⛏️</p>
           </div>
-        </footer>
+        </div>
+      )}
+
+      {/* Why Build Starter Bases Page */}
+      {currentView === 'why' && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="w-full max-w-4xl">
+            <div style={{
+              backgroundColor: '#C6C6C6',
+              border: '4px solid',
+              borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+              boxShadow: '0 0 0 2px #000000'
+            }}>
+              {/* Title Bar */}
+              <div className="px-4 py-3" style={{
+                background: 'linear-gradient(180deg, #5A5A5A 0%, #3C3C3C 100%)',
+                borderBottom: '2px solid #000000'
+              }}>
+                <h1 className="text-white font-bold text-2xl" style={{
+                  fontFamily: '"VT323", monospace',
+                  textShadow: '2px 2px 0 #000000'
+                }}>
+                  Why Build Starter Bases?
+                </h1>
+              </div>
+              {/* Content */}
+              <div className="p-6 max-h-[70vh] overflow-y-auto" style={{ backgroundColor: '#C6C6C6' }}>
+                <div className="space-y-4">
+                  <div className="p-4" style={{
+                    backgroundColor: '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: '#373737 #FFFFFF #FFFFFF #373737'
+                  }}>
+                    <h2 className="text-2xl font-bold text-white mb-3" style={{
+                      fontFamily: '"VT323", monospace',
+                      textShadow: '2px 2px 0 #3F3F3F'
+                    }}>
+                      🏠 Essential Shelter
+                    </h2>
+                    <p className="text-white leading-relaxed text-xl" style={{ fontFamily: '"VT323", monospace' }}>
+                      A good starter base is essential for your first few nights in Minecraft. It provides shelter from hostile mobs, a safe place to store your items, and a central location for crafting and smelting.
+                    </p>
+                  </div>
+                  <div className="p-4" style={{
+                    backgroundColor: '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: '#373737 #FFFFFF #FFFFFF #373737'
+                  }}>
+                    <h2 className="text-2xl font-bold text-white mb-3" style={{
+                      fontFamily: '"VT323", monospace',
+                      textShadow: '2px 2px 0 #3F3F3F'
+                    }}>
+                      🛡️ Protection from Mobs
+                    </h2>
+                    <p className="text-white leading-relaxed text-xl" style={{ fontFamily: '"VT323", monospace' }}>
+                      Without proper protection during your first nights, survival becomes extremely difficult. Hostile mobs like zombies, skeletons, and creepers spawn in darkness and will attack you on sight.
+                    </p>
+                  </div>
+                  <div className="p-4" style={{
+                    backgroundColor: '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: '#373737 #FFFFFF #FFFFFF #373737'
+                  }}>
+                    <h2 className="text-2xl font-bold text-white mb-3" style={{
+                      fontFamily: '"VT323", monospace',
+                      textShadow: '2px 2px 0 #3F3F3F'
+                    }}>
+                      📍 Location Matters
+                    </h2>
+                    <p className="text-white leading-relaxed text-xl" style={{ fontFamily: '"VT323", monospace' }}>
+                      Choose a flat area near essential resources like trees, water, and caves. Being close to a village is a huge bonus for trading and extra supplies. Good location planning saves time later.
+                    </p>
+                  </div>
+                </div>
+                {/* Blog Posts List */}
+                <div className="mt-6">
+                  <h2 className="text-2xl font-bold text-white mb-4 text-center" style={{
+                    fontFamily: '"VT323", monospace',
+                    textShadow: '2px 2px 0 #3F3F3F'
+                  }}>
+                    Learn More
+                  </h2>
+                  <div className="space-y-3">
+                    {blogPosts.map((post) => (
+                      <button
+                        key={post.id}
+                        onClick={() => viewPost(post)}
+                        onMouseEnter={() => setHoveredPostId(post.id)}
+                        onMouseLeave={() => setHoveredPostId(null)}
+                        className="w-full px-6 py-3 font-bold text-white text-left"
+                        style={minecraftButtonStyle(hoveredPostId === post.id)}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <div className="text-xl mb-1" style={{ fontFamily: '"VT323", monospace' }}>{post.title}</div>
+                            <div className="text-lg opacity-80" style={{ fontFamily: '"VT323", monospace' }}>{post.excerpt}</div>
+                          </div>
+                          <ArrowRight size={20} />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-6 text-center">
+                  <button
+                    onClick={goToLanding}
+                    onMouseEnter={() => setHoveredButton('backWhy')}
+                    onMouseLeave={() => setHoveredButton(null)}
+                    className="px-8 py-3 font-bold text-white text-xl"
+                    style={minecraftButtonStyle(hoveredButton === 'backWhy')}
+                  >
+                    Back to Main Menu
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Developer & Teacher Submit Page */}
+      {currentView === 'submit' && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl">
+            <div style={{
+              backgroundColor: '#C6C6C6',
+              border: '4px solid',
+              borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+              boxShadow: '0 0 0 2px #000000'
+            }}>
+              {/* Title Bar */}
+              <div className="px-4 py-3" style={{
+                background: 'linear-gradient(180deg, #5A5A5A 0%, #3C3C3C 100%)',
+                borderBottom: '2px solid #000000'
+              }}>
+                <h1 className="text-white font-bold text-2xl" style={{
+                  fontFamily: '"VT323", monospace',
+                  textShadow: '2px 2px 0 #000000'
+                }}>
+                  Credits
+                </h1>
+              </div>
+              {/* Form Content */}
+              <div className="p-6" style={{ backgroundColor: '#C6C6C6' }}>
+                <p className="text-white mb-6 font-bold text-xl" style={{ fontFamily: '"VT323", monospace' }}>
+                  Project Credits & Information
+                </p>
+                
+                {/* Credits Section */}
+                <div className="mb-6 p-4" style={{
+                  backgroundColor: '#8B8B8B',
+                  border: '3px solid',
+                  borderColor: '#373737 #FFFFFF #FFFFFF #373737'
+                }}>
+                  <h3 className="text-white font-bold text-2xl mb-2" style={{ 
+                    fontFamily: '"VT323", monospace',
+                    textShadow: '2px 2px 0 #3F3F3F'
+                  }}>
+                    Credits
+                  </h3>
+                  <p className="text-white font-bold text-lg" style={{ fontFamily: '"VT323", monospace' }}>
+                    Developer: Hanz Chester Bacus
+                  </p>
+                  <p className="text-white font-bold text-lg" style={{ fontFamily: '"VT323", monospace' }}>
+                    Teacher: Mr. Deal B. Demetillo
+                  </p>
+                </div>
+
+                <div className="text-center">
+                  <button
+                    onClick={goToLanding}
+                    onMouseEnter={() => setHoveredButton('backCredits')}
+                    onMouseLeave={() => setHoveredButton(null)}
+                    className="px-8 py-3 font-bold text-white text-xl"
+                    style={minecraftButtonStyle(hoveredButton === 'backCredits')}
+                  >
+                    Back to Main Menu
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
