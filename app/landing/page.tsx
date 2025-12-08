@@ -568,9 +568,16 @@ const MinecraftBlog: React.FC = () => {
                 fontFamily: '"VT323", monospace',
                 textShadow: '2px 2px 0 #3F3F3F'
               }}>
-                Copyright Mojang AB. Do not distribute!
+                Made by Hanz Chester Bacus. Blog Project for Technical Writing.
               </p>
+              
             </div>
+              <p className="text-white text-xl" style={{
+                fontFamily: '"VT323", monospace',
+                textShadow: '2px 2px 0 #3F3F3F'
+              }}>
+                December 2025
+              </p>
           </div>
         </div>
       )}
