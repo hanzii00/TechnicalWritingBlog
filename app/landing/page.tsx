@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { Home, Book, Menu, X, ArrowRight, Play, Pause } from 'lucide-react';
 
-// Blog post type
 interface BlogPost {
   id: string;
   title: string;
@@ -37,12 +36,15 @@ const MinecraftBlog: React.FC = () => {
     school: '',
     message: ''
   });
-  const [bgMusic, setBgMusic] = React.useState<HTMLAudioElement | null>(null);
-  const [musicStarted, setMusicStarted] = React.useState(false);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [loadingProgress, setLoadingProgress] = React.useState(0);
+  const [bgMusic, setBgMusic] = useState<HTMLAudioElement | null>(null);
+  const [musicStarted, setMusicStarted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingProgress, setLoadingProgress] = useState(0);
+  const [showQuitConfirm, setShowQuitConfirm] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
+  const [musicVolume, setMusicVolume] = useState(0.7);
+  const [sfxVolume, setSfxVolume] = useState(0.5);
 
-  // Initialize background music
   React.useEffect(() => {
     const audio = new Audio('/sound/minecraft.mp3');
     audio.loop = true;
@@ -50,9 +52,7 @@ const MinecraftBlog: React.FC = () => {
     audio.muted = true;
     setBgMusic(audio);
     
-    // Try to autoplay muted
     audio.play().then(() => {
-      // Unmute after successful play
       audio.muted = false;
       audio.volume = 0.7;
       setMusicStarted(true);
@@ -60,16 +60,12 @@ const MinecraftBlog: React.FC = () => {
       console.log('Autoplay failed, will start on interaction:', err);
     });
     
-    // Store audio element globally so tutorial page can access it
     (window as any).minecraftBgMusic = audio;
     
-    // Cleanup only if navigating away completely
     return () => {
-      // Don't stop music on unmount, let tutorial page handle it
     };
   }, []);
 
-  // Start music on first interaction
   const startMusicOnInteraction = () => {
     if (bgMusic && !musicStarted) {
       bgMusic.muted = false;
@@ -79,12 +75,11 @@ const MinecraftBlog: React.FC = () => {
     }
   };
 
-  // Play click sound
   const playClickSound = () => {
-    startMusicOnInteraction(); // Start background music on first click
+    startMusicOnInteraction(); 
     try {
       const audio = new Audio('/sound/click.mp3');
-      audio.volume = 0.5;
+      audio.volume = sfxVolume;
       audio.play().catch(err => console.log('Audio play failed:', err));
     } catch (error) {
       console.log('Audio creation failed:', error);
@@ -120,7 +115,6 @@ const MinecraftBlog: React.FC = () => {
     setIsLoading(true);
     setLoadingProgress(0);
     
-    // Simulate loading progress
     const interval = setInterval(() => {
       setLoadingProgress(prev => {
         if (prev >= 100) {
@@ -147,12 +141,42 @@ const MinecraftBlog: React.FC = () => {
 
   const quitGame = () => {
     playClickSound();
-    if (confirm('Are you sure you want to quit?')) {
-      window.close();
-      setTimeout(() => {
-        window.location.href = 'about:blank';
-      }, 100);
+    setShowQuitConfirm(true);
+  };
+
+  const openOptions = () => {
+    playClickSound();
+    setShowOptions(true);
+  };
+
+  const closeOptions = () => {
+    playClickSound();
+    setShowOptions(false);
+  };
+
+  const handleMusicVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const volume = parseFloat(e.target.value);
+    setMusicVolume(volume);
+    if (bgMusic) {
+      bgMusic.volume = volume;
     }
+  };
+
+  const handleSfxVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSfxVolume(parseFloat(e.target.value));
+  };
+
+  const confirmQuit = () => {
+    playClickSound();
+    window.close();
+    setTimeout(() => {
+      window.location.href = 'about:blank';
+    }, 100);
+  };
+
+  const cancelQuit = () => {
+    playClickSound();
+    setShowQuitConfirm(false);
   };
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -211,6 +235,218 @@ const MinecraftBlog: React.FC = () => {
         @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
       `}</style>
 
+      {/* Options Modal */}
+      {showOptions && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{
+          backgroundColor: 'rgba(0, 0, 0, 0.75)'
+        }}>
+          <div className="w-full max-w-xl">
+            <div style={{
+              backgroundColor: '#C6C6C6',
+              border: '4px solid',
+              borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+              boxShadow: '0 0 0 2px #000000'
+            }}>
+              <div className="px-4 py-3" style={{
+                background: 'linear-gradient(180deg, #5A5A5A 0%, #3C3C3C 100%)',
+                borderBottom: '2px solid #000000'
+              }}>
+                <h2 className="text-white font-bold text-2xl" style={{
+                  fontFamily: '"VT323", monospace',
+                  textShadow: '2px 2px 0 #000000'
+                }}>
+                  Options
+                </h2>
+              </div>
+              
+              <div className="p-6" style={{ backgroundColor: '#C6C6C6' }}>
+                {/* Music Volume */}
+                <div className="mb-6">
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="text-white font-bold text-xl" style={{
+                      fontFamily: '"VT323", monospace',
+                      color: '#3F3F3F'
+                    }}>
+                      Music Volume
+                    </label>
+                    <span className="text-white font-bold text-xl" style={{
+                      fontFamily: '"VT323", monospace',
+                      color: '#3F3F3F'
+                    }}>
+                      {Math.round(musicVolume * 100)}%
+                    </span>
+                  </div>
+                  <div className="relative h-8" style={{
+                    backgroundColor: '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: '#373737 #FFFFFF #FFFFFF #373737'
+                  }}>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={musicVolume}
+                      onChange={handleMusicVolumeChange}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    />
+                    <div className="absolute inset-0 flex items-center px-1">
+                      <div
+                        className="h-5"
+                        style={{
+                          width: `${musicVolume * 100}%`,
+                          backgroundColor: musicVolume > 0 ? '#00FF00' : '#555555',
+                          border: '2px solid',
+                          borderColor: musicVolume > 0 ? '#00AA00' : '#3C3C3C',
+                          transition: 'width 0.1s'
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sound Effects Volume */}
+                <div className="mb-6">
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="text-white font-bold text-xl" style={{
+                      fontFamily: '"VT323", monospace',
+                      color: '#3F3F3F'
+                    }}>
+                      Sound Effects
+                    </label>
+                    <span className="text-white font-bold text-xl" style={{
+                      fontFamily: '"VT323", monospace',
+                      color: '#3F3F3F'
+                    }}>
+                      {Math.round(sfxVolume * 100)}%
+                    </span>
+                  </div>
+                  <div className="relative h-8" style={{
+                    backgroundColor: '#8B8B8B',
+                    border: '3px solid',
+                    borderColor: '#373737 #FFFFFF #FFFFFF #373737'
+                  }}>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={sfxVolume}
+                      onChange={handleSfxVolumeChange}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    />
+                    <div className="absolute inset-0 flex items-center px-1">
+                      <div
+                        className="h-5"
+                        style={{
+                          width: `${sfxVolume * 100}%`,
+                          backgroundColor: sfxVolume > 0 ? '#00FF00' : '#555555',
+                          border: '2px solid',
+                          borderColor: sfxVolume > 0 ? '#00AA00' : '#3C3C3C',
+                          transition: 'width 0.1s'
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Info Section */}
+                <div className="mb-6 p-4" style={{
+                  backgroundColor: '#8B8B8B',
+                  border: '3px solid',
+                  borderColor: '#373737 #FFFFFF #FFFFFF #373737'
+                }}>
+                  <p className="text-white text-lg" style={{
+                    fontFamily: '"VT323", monospace'
+                  }}>
+                    🎮 Controls: Mouse & Keyboard
+                  </p>
+                  <p className="text-white text-lg" style={{
+                    fontFamily: '"VT323", monospace'
+                  }}>
+                    🎵 Background Music: Minecraft OST
+                  </p>
+                  <p className="text-white text-lg" style={{
+                    fontFamily: '"VT323", monospace'
+                  }}>
+                    📱 Mobile Friendly: Yes
+                  </p>
+                </div>
+
+                {/* Done Button */}
+                <button
+                  onClick={closeOptions}
+                  onMouseEnter={() => setHoveredButton('doneOptions')}
+                  onMouseLeave={() => setHoveredButton(null)}
+                  className="w-full px-8 py-4 font-bold text-white text-xl"
+                  style={minecraftButtonStyle(hoveredButton === 'doneOptions')}
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quit Confirmation Modal */}
+      {showQuitConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{
+          backgroundColor: 'rgba(0, 0, 0, 0.75)'
+        }}>
+          <div className="w-full max-w-md">
+            <div style={{
+              backgroundColor: '#C6C6C6',
+              border: '4px solid',
+              borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
+              boxShadow: '0 0 0 2px #000000'
+            }}>
+              <div className="px-4 py-3" style={{
+                background: 'linear-gradient(180deg, #5A5A5A 0%, #3C3C3C 100%)',
+                borderBottom: '2px solid #000000'
+              }}>
+                <h2 className="text-white font-bold text-2xl" style={{
+                  fontFamily: '"VT323", monospace',
+                  textShadow: '2px 2px 0 #000000'
+                }}>
+                  Quit Game
+                </h2>
+              </div>
+              
+              <div className="p-6" style={{ backgroundColor: '#C6C6C6' }}>
+                <p className="text-2xl font-bold text-center mb-8" style={{
+                  fontFamily: '"VT323", monospace',
+                  color: '#3F3F3F'
+                }}>
+                  Are you sure you want to quit?
+                </p>
+                
+                <div className="space-y-3">
+                  <button
+                    onClick={confirmQuit}
+                    onMouseEnter={() => setHoveredButton('confirmQuit')}
+                    onMouseLeave={() => setHoveredButton(null)}
+                    className="w-full px-8 py-4 font-bold text-white text-xl"
+                    style={minecraftButtonStyle(hoveredButton === 'confirmQuit')}
+                  >
+                    Yes, Quit Game
+                  </button>
+                  <button
+                    onClick={cancelQuit}
+                    onMouseEnter={() => setHoveredButton('cancelQuit')}
+                    onMouseLeave={() => setHoveredButton(null)}
+                    className="w-full px-8 py-4 font-bold text-white text-xl"
+                    style={minecraftButtonStyle(hoveredButton === 'cancelQuit')}
+                  >
+                    Back to Game
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Loading Screen */}
       {isLoading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center" style={{
@@ -225,7 +461,6 @@ const MinecraftBlog: React.FC = () => {
               Loading world
             </h1>
             
-            {/* Minecraft-style progress bar */}
             <div className="max-w-md mx-auto mb-4">
               <div className="h-8 relative" style={{
                 backgroundColor: '#222222',
@@ -257,11 +492,10 @@ const MinecraftBlog: React.FC = () => {
         </div>
       )}
 
-      {/* Landing Page - Minecraft Start Screen Style */}
+      {/* Landing Page */}
       {currentView === 'landing' && (
         <div className="min-h-screen flex items-center justify-center p-4">
           <div className="text-center max-w-2xl w-full">
-            {/* Minecraft Logo Style */}
             <div className="mb-12">
               <h1 className="text-6xl md:text-8xl font-bold text-white mb-2" style={{
                 fontFamily: '"VT323", monospace',
@@ -277,7 +511,7 @@ const MinecraftBlog: React.FC = () => {
                 Base Builder
               </p>
             </div>
-            {/* Menu Buttons - Minecraft Style */}
+            
             <div className="space-y-3 max-w-md mx-auto">
               <button
                 onClick={goToTutorial}
@@ -285,7 +519,8 @@ const MinecraftBlog: React.FC = () => {
                 onMouseLeave={() => setHoveredButton(null)}
                 className="w-full px-8 py-4 font-bold text-white text-xl"
                 style={minecraftButtonStyle(hoveredButton === 'enter')}
-              > Starter Base Tutorial
+              >
+                Starter Base Tutorial
               </button>
               <button
                 onClick={goToWhy}
@@ -306,14 +541,14 @@ const MinecraftBlog: React.FC = () => {
                 Credits
               </button>
             </div>
-            {/* Bottom Buttons Row */}
+            
             <div className="grid grid-cols-2 gap-3 max-w-md mx-auto mt-8">
               <button
-                onClick={playClickSound}
+                onClick={openOptions}
                 onMouseEnter={() => setHoveredButton('options')}
                 onMouseLeave={() => setHoveredButton(null)}
                 className="px-6 py-3 font-bold text-white"
-                style={minecraftButtonStyle(hoveredButton === 'options', true)}
+                style={minecraftButtonStyle(hoveredButton === 'options')}
               >
                 Options...
               </button>
@@ -327,7 +562,7 @@ const MinecraftBlog: React.FC = () => {
                 Quit Game
               </button>
             </div>
-            {/* Bottom Text */}
+            
             <div className="mt-16">
               <p className="text-white text-xl" style={{
                 fontFamily: '"VT323", monospace',
@@ -335,162 +570,6 @@ const MinecraftBlog: React.FC = () => {
               }}>
                 Copyright Mojang AB. Do not distribute!
               </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Blog List Page */}
-      {currentView === 'home' && (
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <div className="w-full max-w-4xl">
-            {/* Title */}
-            <div className="text-center mb-8">
-              <h2 className="text-4xl md:text-5xl font-bold text-white mb-4" style={{
-                fontFamily: '"VT323", monospace',
-                textShadow: '4px 4px 0 #3F3F3F'
-              }}>
-                Select Tutorial
-              </h2>
-            </div>
-            {/* Blog Posts as Menu Items */}
-            <div className="space-y-4 max-w-2xl mx-auto mb-8">
-              {blogPosts.map((post) => (
-                <button
-                  key={post.id}
-                  onClick={() => viewPost(post)}
-                  onMouseEnter={() => setHoveredPostId(post.id)}
-                  onMouseLeave={() => setHoveredPostId(null)}
-                  className="w-full px-8 py-4 font-bold text-white text-left"
-                  style={minecraftButtonStyle(hoveredPostId === post.id)}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="text-2xl mb-1" style={{ fontFamily: '"VT323", monospace' }}>{post.title}</div>
-                      <div className="text-lg opacity-80" style={{ fontFamily: '"VT323", monospace' }}>{post.date}</div>
-                    </div>
-                    <ArrowRight size={24} />
-                  </div>
-                </button>
-              ))}
-            </div>
-            {/* Back Button */}
-            <div className="max-w-2xl mx-auto">
-              <button
-                onClick={goToLanding}
-                onMouseEnter={() => setHoveredButton('back')}
-                onMouseLeave={() => setHoveredButton(null)}
-                className="w-full px-8 py-4 font-bold text-white text-xl"
-                style={minecraftButtonStyle(hoveredButton === 'back')}
-              >
-                Back to Main Menu
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Blog Post Page - Minecraft Menu Style */}
-      {currentView === 'post' && selectedPost && (
-        <div className="min-h-screen p-4 py-12">
-          <div className="max-w-4xl mx-auto">
-            {/* Back Button */}
-            <button
-              onClick={goHome}
-              onMouseEnter={() => setHoveredButton('backPost')}
-              onMouseLeave={() => setHoveredButton(null)}
-              className="mb-8 px-6 py-3 font-bold text-white"
-              style={minecraftButtonStyle(hoveredButton === 'backPost')}
-            >
-              ← Back
-            </button>
-            {/* Content Window */}
-            <div style={{
-              backgroundColor: '#C6C6C6',
-              border: '4px solid',
-              borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
-              boxShadow: '0 0 0 2px #000000'
-            }}>
-              {/* Title Bar */}
-              <div className="px-4 py-3" style={{
-                background: 'linear-gradient(180deg, #5A5A5A 0%, #3C3C3C 100%)',
-                borderBottom: '2px solid #000000'
-              }}>
-                <h1 className="text-white font-bold text-2xl" style={{
-                  fontFamily: '"VT323", monospace',
-                  textShadow: '2px 2px 0 #000000'
-                }}>
-                  {selectedPost.title}
-                </h1>
-              </div>
-              {/* Content Area */}
-              <div className="p-6 max-h-[70vh] overflow-y-auto" style={{ backgroundColor: '#C6C6C6' }}>
-                <p className="text-lg mb-6 font-bold" style={{
-                  fontFamily: '"VT323", monospace',
-                  color: '#3F3F3F'
-                }}>
-                  {selectedPost.date}
-                </p>
-                {/* Materials Section */}
-                {selectedPost.content.materials && (
-                  <div className="mb-6 p-4" style={{
-                    backgroundColor: '#8B8B8B',
-                    border: '3px solid',
-                    borderColor: '#373737 #FFFFFF #FFFFFF #373737'
-                  }}>
-                    <h2 className="text-2xl font-bold text-white mb-4" style={{
-                      fontFamily: '"VT323", monospace',
-                      textShadow: '2px 2px 0 #3F3F3F'
-                    }}>
-                      📦 Materials Needed
-                    </h2>
-                    <div className="p-2" style={{
-                      backgroundColor: '#000000',
-                      border: '2px solid #000000'
-                    }}>
-                      <img
-                        src={selectedPost.content.materials.image}
-                        alt="Materials needed"
-                        className="w-full h-auto"
-                        style={{ imageRendering: 'pixelated' }}
-                      />
-                    </div>
-                  </div>
-                )}
-                {/* Content Sections */}
-                {selectedPost.content.sections.map((section, index) => (
-                  <div key={index} className="mb-4 p-4" style={{
-                    backgroundColor: '#8B8B8B',
-                    border: '3px solid',
-                    borderColor: '#373737 #FFFFFF #FFFFFF #373737'
-                  }}>
-                    <h2 className="text-2xl font-bold text-white mb-3" style={{
-                      fontFamily: '"VT323", monospace',
-                      textShadow: '2px 2px 0 #3F3F3F'
-                    }}>
-                      {section.title}
-                    </h2>
-                    <p className="text-white leading-relaxed text-xl" style={{
-                      fontFamily: '"VT323", monospace',
-                    }}>
-                      {section.content}
-                    </p>
-                  </div>
-                ))}
-                {/* Start Tutorial Button */}
-                <div className="mt-8 text-center">
-                  <a
-                    href="/tutorial"
-                    onClick={playClickSound}
-                    onMouseEnter={() => setHoveredButton('tutorial')}
-                    onMouseLeave={() => setHoveredButton(null)}
-                    className="inline-block px-8 py-4 font-bold text-white text-xl"
-                    style={minecraftButtonStyle(hoveredButton === 'tutorial')}
-                  >
-                    Start Building Tutorial →
-                  </a>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -506,7 +585,6 @@ const MinecraftBlog: React.FC = () => {
               borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
               boxShadow: '0 0 0 2px #000000'
             }}>
-              {/* Title Bar */}
               <div className="px-4 py-3" style={{
                 background: 'linear-gradient(180deg, #5A5A5A 0%, #3C3C3C 100%)',
                 borderBottom: '2px solid #000000'
@@ -518,7 +596,7 @@ const MinecraftBlog: React.FC = () => {
                   Why Build Starter Bases?
                 </h1>
               </div>
-              {/* Content */}
+              
               <div className="p-6 max-h-[70vh] overflow-y-auto" style={{ backgroundColor: '#C6C6C6' }}>
                 <div className="space-y-4">
                   <div className="p-4" style={{
@@ -567,35 +645,7 @@ const MinecraftBlog: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                {/* Blog Posts List */}
-                <div className="mt-6">
-                  <h2 className="text-2xl font-bold text-white mb-4 text-center" style={{
-                    fontFamily: '"VT323", monospace',
-                    textShadow: '2px 2px 0 #3F3F3F'
-                  }}>
-                    Learn More
-                  </h2>
-                  <div className="space-y-3">
-                    {blogPosts.map((post) => (
-                      <button
-                        key={post.id}
-                        onClick={() => viewPost(post)}
-                        onMouseEnter={() => setHoveredPostId(post.id)}
-                        onMouseLeave={() => setHoveredPostId(null)}
-                        className="w-full px-6 py-3 font-bold text-white text-left"
-                        style={minecraftButtonStyle(hoveredPostId === post.id)}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <div className="text-xl mb-1" style={{ fontFamily: '"VT323", monospace' }}>{post.title}</div>
-                            <div className="text-lg opacity-80" style={{ fontFamily: '"VT323", monospace' }}>{post.excerpt}</div>
-                          </div>
-                          <ArrowRight size={20} />
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                
                 <div className="mt-6 text-center">
                   <button
                     onClick={goToLanding}
@@ -613,7 +663,7 @@ const MinecraftBlog: React.FC = () => {
         </div>
       )}
 
-      {/* Developer & Teacher Submit Page */}
+      {/* Credits Page */}
       {currentView === 'submit' && (
         <div className="min-h-screen flex items-center justify-center p-4">
           <div className="w-full max-w-2xl">
@@ -623,7 +673,6 @@ const MinecraftBlog: React.FC = () => {
               borderColor: '#FFFFFF #373737 #373737 #FFFFFF',
               boxShadow: '0 0 0 2px #000000'
             }}>
-              {/* Title Bar */}
               <div className="px-4 py-3" style={{
                 background: 'linear-gradient(180deg, #5A5A5A 0%, #3C3C3C 100%)',
                 borderBottom: '2px solid #000000'
@@ -635,13 +684,12 @@ const MinecraftBlog: React.FC = () => {
                   Credits
                 </h1>
               </div>
-              {/* Form Content */}
+              
               <div className="p-6" style={{ backgroundColor: '#C6C6C6' }}>
                 <p className="text-white mb-6 font-bold text-xl" style={{ fontFamily: '"VT323", monospace' }}>
                   Project Credits & Information
                 </p>
                 
-                {/* Credits Section */}
                 <div className="mb-6 p-4" style={{
                   backgroundColor: '#8B8B8B',
                   border: '3px solid',

@@ -42,13 +42,13 @@ const tutorialSteps = [
   {
     step: 6,
     title: 'Exterior Details',
-    description: 'Enhance the outside of your build by adding decorative elements such as trapdoors, buttons, tree leaved and fences to give the walls more depth and shape',
+    description: 'Enhance the outside of your build by adding decorative elements such as trapdoors, buttons, tree leaves and fences to give the walls more depth and shape',
     images: ['../images/step6.1.jpg', '../images/step6.2.jpg']
   },
   {
     step: 7,
     title: 'Flooring',
-    description: 'Fill the inside of the 5x5 hollow frame with flooring oak blocks.',
+    description: 'Fill the inside of the 4x4 hollow frame with flooring oak blocks.',
     images: ['../images/step7.jpg',]
   },
   {
